@@ -8,12 +8,12 @@ import ch.ethz.systems.netbench.core.run.infrastructure.OutputPortGenerator;
 public class WFQAIFOOutputPortGenerator extends OutputPortGenerator {
 
     private final long maxQueueSize;
-    private final int windowSize;
+    private final long windowSize;
 
-    private final int rankRange;
+    private final long rankRange;
     private final float kValue;
 
-    public WFQAIFOOutputPortGenerator(long maxQueueSize, int windowSize, int rankRange, float kValue) {
+    public WFQAIFOOutputPortGenerator(long maxQueueSize, long windowSize, long rankRange, float kValue) {
         this.maxQueueSize = maxQueueSize;
         this.windowSize = windowSize;
         this.rankRange = rankRange;

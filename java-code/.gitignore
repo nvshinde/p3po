@@ -18,3 +18,10 @@ temp/
 venv/
 .ipynb_checkpoints/
 paths-cache/
+
+projects/rifo
+projects/p3po/outputs
+projects/p3po/plots2
+
+temp
+venv/

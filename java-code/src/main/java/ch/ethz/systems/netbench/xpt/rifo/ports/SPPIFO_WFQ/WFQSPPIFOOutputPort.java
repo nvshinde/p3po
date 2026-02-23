@@ -26,9 +26,9 @@ public class WFQSPPIFOOutputPort extends OutputPort {
         IpHeader ipHeader = (IpHeader) packet;
 
         // Mark congestion flag if size of the queue is too big
-        if (getBufferOccupiedBits() >= 8L*48000) {
-            ipHeader.markCongestionEncountered();
-        }
+        // if (getBufferOccupiedBits() >= 8L*48000) {
+        //     ipHeader.markCongestionEncountered();
+        // }
 
         // Enqueue packet
         potentialEnqueue(packet);

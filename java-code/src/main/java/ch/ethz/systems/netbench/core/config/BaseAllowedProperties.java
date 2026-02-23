@@ -14,8 +14,16 @@ public class BaseAllowedProperties {
             "enable_rank_mapping",
             "enable_queue_bound_tracking",
             "enable_unpifoness_tracking",
-            "enable_inversions_tracking"
-    };
+            "enable_inversions_tracking",
+
+            "enable_queue_occupancy_tracking",
+            "underutilized_limit",
+            "overutilized_limit",
+
+            "enable_log_flow_finish_times",
+            "enable_log_end_to_end_delay",
+            "enable_log_packet_comparisons"
+        };
 
     public static final String[] PROPERTIES_RUN = new String[] {
 
@@ -137,8 +145,16 @@ public class BaseAllowedProperties {
 
 
             "spark_error_distribution",
-            "routing_ecmp_then_source_routing_switch_threshold_bytes"
+            "routing_ecmp_then_source_routing_switch_threshold_bytes",
+            
+            "traffic_probabilities_incast_num_receivers",
 
+            "output_port_spillover_size",
+            "output_port_number_fifos",
+            "output_port_max_size_per_queue_packets_fifo",
+            "output_port_max_size_per_queue_packets_pifo",
+            "output_port_bucket_size",
+            "pifo_threshold"
     };
 
 }

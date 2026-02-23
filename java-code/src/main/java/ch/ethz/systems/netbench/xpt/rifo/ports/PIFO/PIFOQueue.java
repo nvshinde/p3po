@@ -44,6 +44,19 @@ public class PIFOQueue extends PriorityBlockingQueue implements Queue {
                 return packet;
             }
 
+            // add comparisons
+            Object[] linearPifo = super.toArray();
+            Arrays.sort(linearPifo);
+
+            long count = 0;
+            for (Object tmp : linearPifo) {
+                count += 1L;
+                if (o == tmp) {
+                    break;
+                }
+            }
+            ((Packet)o).addComparisons(this.size() - count);
+
             return null;
         } finally {
             this.reentrantLock.unlock();

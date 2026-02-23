@@ -17,44 +17,44 @@ import java.util.concurrent.locks.ReentrantLock;
 public class WFQSPPIFOQueue implements Queue {
 
     private final ArrayList<ArrayBlockingQueue> queueList;
-    private final Map queueBounds;
+    private final Map<Integer, Long> queueBounds;
     private ReentrantLock reentrantLock;
 
     // STFQ Attributes
-    private final Map last_finishTime;
-    private int round;
+    private final Map<Long, Long> last_finishTime;
+    private long round;
 
     public WFQSPPIFOQueue(long numQueues, long perQueueCapacity){
-        this.queueList = new ArrayList((int)numQueues);
+        this.queueList = new ArrayList<ArrayBlockingQueue>((int)numQueues);
         this.reentrantLock = new ReentrantLock();
-        this.queueBounds = new HashMap();
-        ArrayBlockingQueue fifo;
-        for (int i=0; i<(int)numQueues; i++){
+        this.queueBounds = new HashMap<Integer, Long>();
+        ArrayBlockingQueue<Packet> fifo;
+        for (int i=0; i<numQueues; i++){
             fifo = new ArrayBlockingQueue<Packet>((int)perQueueCapacity);
             queueList.add(fifo);
-            queueBounds.put(i, 0);
+            queueBounds.put(i, 0L);
         }
 
         // STFQ Attributes
-        this.last_finishTime = new HashMap();
+        this.last_finishTime = new HashMap<Long, Long>();
         this.round = 0;
     }
 
     // Rank computation following STFQ as proposed in the PIFO paper
-    public int computeRank(Packet p){
-        int startTime = this.round;
+    public long computeRank(Packet p){
+        long startTime = this.round;
         if(last_finishTime.containsKey(p.getFlowId())){
-            if((int) last_finishTime.get(p.getFlowId()) > round){
-                startTime = (int)last_finishTime.get(p.getFlowId());
+            if(last_finishTime.get(p.getFlowId()) > round){
+                startTime = last_finishTime.get(p.getFlowId());
             }
         }
-        int flowWeight = 8;
-        int finishingTime_update = startTime + ((int)p.getSizeBit()/flowWeight);
+        long flowWeight = 8;
+        long finishingTime_update = startTime + (long)((double)p.getSizeBit()/flowWeight);
         last_finishTime.put(p.getFlowId(), finishingTime_update);
         return startTime;
     }
 
-    public void setbackFinishTime(Packet p, int startTime){
+    public void setbackFinishTime(Packet p, long startTime){
         
         last_finishTime.put(p.getFlowId(), startTime);
     }
@@ -62,7 +62,7 @@ public class WFQSPPIFOQueue implements Queue {
     // Round is the virtual start time of the last dequeued packet across all flows
     public void updateRound(Packet p){
         FullExtTcpPacket packet = (FullExtTcpPacket)p;
-        this.round = (int)packet.getPriority();
+        this.round = packet.getPriority();
     }
 
     // Packet dropped and null returned if selected queue exceeds its size
@@ -71,7 +71,7 @@ public class WFQSPPIFOQueue implements Queue {
 
         // Rank computation
         Packet packet = (Packet) o;
-        int rank = this.computeRank((Packet)o);
+        long rank = this.computeRank((Packet)o);
 
         PriorityHeader header = (PriorityHeader) packet;
         header.setPriority((long)rank); // This makes no effect since each switch recomputes the ranks
@@ -79,26 +79,26 @@ public class WFQSPPIFOQueue implements Queue {
         this.reentrantLock.lock();
         boolean returnValue = false;
         try {
-            int currentQueueBound;
+            long currentQueueBound;
             for (int q=queueList.size()-1; q>=0; q--){
-                currentQueueBound = (int)queueBounds.get(q);
+                currentQueueBound = queueBounds.get(q);
                 if ((currentQueueBound <= rank) || q==0) {
                     boolean result = queueList.get(q).offer(o);
                     if (!result){
                         // System.out.println("SPPIFO: Packet with rank " + rank + " has been dropped from queue " + q + ".");
                         returnValue = false;
-                        last_finishTime.put(packet.getFlowId(), (int)last_finishTime.get(packet.getFlowId()) - ((int)packet.getSizeBit()/8));
+                        last_finishTime.put(packet.getFlowId(), last_finishTime.get(packet.getFlowId()) - (long)((double)packet.getSizeBit()/8));
                         // setbackFinishTime((Packet)o, rank);
                         break;
                     } else {
                         // Try to set finish time only for packets enqueued
                         // System.out.println("SPPIFO: Packet with rank " + rank + " enqueued in queue " + q + ".");
                         queueBounds.put(q, rank);
-                        int cost = currentQueueBound - rank;
+                        long cost = currentQueueBound - rank;
                         if (cost > 0){
                             // System.out.println("SPPIFO: Blocking occurred with cost = " + cost + ". Reacting to blocking...");
                             for (int w=queueList.size()-1; w>q; w--){
-                                currentQueueBound = (int) queueBounds.get(w);
+                                currentQueueBound = queueBounds.get(w);
                                 queueBounds.put(w, currentQueueBound-cost); // Update queue bounds
                             }
                         }
@@ -111,8 +111,9 @@ public class WFQSPPIFOQueue implements Queue {
             System.out.println(e.getMessage());
         } finally {
             this.reentrantLock.unlock();
-            return returnValue;
+            // return returnValue;
         }
+        return returnValue;     // Moved from finally
     }
 
     @Override

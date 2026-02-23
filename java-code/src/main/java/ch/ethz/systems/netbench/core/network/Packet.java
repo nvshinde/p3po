@@ -12,6 +12,18 @@ public abstract class Packet implements PacketHeader {
     private final long flowId;
     private final long sizeBit;
     private final long departureTime;
+    private long comparisons;
+
+    /**
+     * Number of comparisons a packet go through in programmable schedulers in the switch/router
+    */
+    public long getComparisons() {
+        return comparisons;
+    }
+
+    public void addComparisons(long val) {
+        comparisons += val;
+    }
 
     /**
      * Construct a fixed-size packet belonging to a particular flow.
@@ -25,6 +37,7 @@ public abstract class Packet implements PacketHeader {
         this.flowId = flowId;
         this.sizeBit = sizeBit;
         this.departureTime = Simulator.getCurrentTime();
+        this.comparisons = 0;
     }
 
     /**

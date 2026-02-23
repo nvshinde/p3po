@@ -1,3 +1,4 @@
+// DIFF: SPPIFO
 package ch.ethz.systems.netbench.core;
 
 import ch.ethz.systems.netbench.core.config.NBProperties;
@@ -45,6 +46,8 @@ public class Simulator {
 
     // Configuration
     private static NBProperties configuration;
+
+    private static long enqueueCounter;
 
     private Simulator() {
         // Static class only
@@ -355,4 +358,11 @@ public class Simulator {
 
     }
 
+    public static long getEnqueueCounter() {
+        return enqueueCounter;
+    }
+
+    public static void setEnqueueCounter(long updatedEnqueueCounter) {
+        enqueueCounter = updatedEnqueueCounter;
+    }
 }

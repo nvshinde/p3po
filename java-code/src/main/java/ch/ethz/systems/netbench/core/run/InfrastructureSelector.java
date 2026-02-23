@@ -1,3 +1,4 @@
+// DIFF: SPPIFO
 package ch.ethz.systems.netbench.core.run;
 
 import ch.ethz.systems.netbench.core.Simulator;
@@ -54,6 +55,15 @@ import ch.ethz.systems.netbench.xpt.voijslav_and_sppifo.tcp.pfzero.PfzeroTranspo
 import ch.ethz.systems.netbench.xpt.voijslav_and_sppifo.tcp.sparktcp.SparkTransportLayerGenerator;
 import ch.ethz.systems.netbench.xpt.voijslav_and_sppifo.tcp.sphalftcp.SpHalfTcpTransportLayerGenerator;
 import ch.ethz.systems.netbench.xpt.voijslav_and_sppifo.tcp.sptcp.SpTcpTransportLayerGenerator;
+
+import ch.ethz.systems.netbench.xpt.rifo.ports.P3PO.P3POOutputPortGenerator;
+import ch.ethz.systems.netbench.xpt.rifo.ports.P3PO_WFQ.WFQP3POOutputPortGenerator;
+
+import ch.ethz.systems.netbench.xpt.rifo.ports.PPIFO.PPIFOOutputPortGenerator;
+import ch.ethz.systems.netbench.xpt.rifo.ports.PPIFO_WFQ.WFQPPIFOOutputPortGenerator;
+
+import ch.ethz.systems.netbench.xpt.rifo.ports.SIFTER.SIFTEROutputPortGenerator;
+import ch.ethz.systems.netbench.xpt.rifo.ports.SIFTER_WFQ.WFQSIFTEROutputPortGenerator;
 
 class InfrastructureSelector {
 
@@ -236,15 +246,15 @@ class InfrastructureSelector {
             case "wfqaifo":
                 return new WFQAIFOOutputPortGenerator(
                         Simulator.getConfiguration().getLongPropertyOrFail("output_port_max_size_packets"),
-                        Simulator.getConfiguration().getIntegerPropertyOrFail("window_size"),
-                        Simulator.getConfiguration().getIntegerPropertyOrFail("sample_count"),
+                        Simulator.getConfiguration().getLongPropertyOrFail("window_size"),
+                        Simulator.getConfiguration().getLongPropertyOrFail("sample_count"),
                         (float) Simulator.getConfiguration().getDoublePropertyOrFail("k_value")
                 );
 
             case "wfqrifo":
                 return new WFQRIFOOutputPortGenerator(
                         Simulator.getConfiguration().getLongPropertyOrFail("output_port_max_size_packets"),
-                        Simulator.getConfiguration().getIntegerPropertyOrFail("rank_range"),
+                        Simulator.getConfiguration().getLongPropertyOrFail("rank_range"),
                         (float) Simulator.getConfiguration().getDoublePropertyOrFail("k_value")
                 );
 
@@ -256,15 +266,15 @@ class InfrastructureSelector {
             case "aifo":
                 return new AIFOOutputPortGenerator(
                         Simulator.getConfiguration().getLongPropertyOrFail("output_port_max_size_packets"),
-                        Simulator.getConfiguration().getIntegerPropertyOrFail("window_size"),
-                        Simulator.getConfiguration().getIntegerPropertyOrFail("sample_count"),
+                        Simulator.getConfiguration().getLongPropertyOrFail("window_size"),
+                        Simulator.getConfiguration().getLongPropertyOrFail("sample_count"),
                         (float) Simulator.getConfiguration().getDoublePropertyOrFail("k_value")
                 );
 
             case "rifo":
                 return new RIFOOutputPortGenerator(
                         Simulator.getConfiguration().getLongPropertyOrFail("output_port_max_size_packets"),
-                        Simulator.getConfiguration().getIntegerPropertyOrFail("rank_range"),
+                        Simulator.getConfiguration().getLongPropertyOrFail("rank_range"),
                         (float) Simulator.getConfiguration().getDoublePropertyOrFail("k_value")
                 );
 
@@ -301,6 +311,53 @@ class InfrastructureSelector {
 
             case "unlimited":
                 return new UnlimitedOutputPortGenerator();
+
+            case "p3po":
+                return new P3POOutputPortGenerator(
+                    Simulator.getConfiguration().getIntegerPropertyOrFail("output_port_number_queues"),
+                    Simulator.getConfiguration().getIntegerPropertyOrFail("output_port_max_size_per_queue_packets"),
+                    Simulator.getConfiguration().getDoublePropertyOrFail("underutilized_limit"),
+                    Simulator.getConfiguration().getDoublePropertyOrFail("overutilized_limit")
+                );
+
+            case "wfqp3po": 
+                return new WFQP3POOutputPortGenerator(
+                    Simulator.getConfiguration().getIntegerPropertyOrFail("output_port_number_queues"),
+                    Simulator.getConfiguration().getIntegerPropertyOrFail("output_port_max_size_per_queue_packets"),
+                    Simulator.getConfiguration().getDoublePropertyOrFail("underutilized_limit"),
+                    Simulator.getConfiguration().getDoublePropertyOrFail("overutilized_limit")    
+                );
+
+            case "sifter":
+                return new SIFTEROutputPortGenerator (
+                    Simulator.getConfiguration().getIntegerPropertyOrFail("output_port_number_fifos"),
+                    Simulator.getConfiguration().getIntegerPropertyOrFail("output_port_max_size_per_queue_packets_fifo"),
+                    Simulator.getConfiguration().getIntegerPropertyOrFail("output_port_max_size_per_queue_packets_pifo"),
+                    Simulator.getConfiguration().getIntegerPropertyOrFail("output_port_bucket_size"),
+                    Simulator.getConfiguration().getDoublePropertyWithDefault("pifo_threshold", 0.5)
+                );
+
+            case "wfqsifter":
+                return new WFQSIFTEROutputPortGenerator (
+                    Simulator.getConfiguration().getIntegerPropertyOrFail("output_port_number_fifos"),
+                    Simulator.getConfiguration().getIntegerPropertyOrFail("output_port_max_size_per_queue_packets_fifo"),
+                    Simulator.getConfiguration().getIntegerPropertyOrFail("output_port_max_size_per_queue_packets_pifo"),
+                    Simulator.getConfiguration().getIntegerPropertyOrFail("output_port_bucket_size"),
+                    Simulator.getConfiguration().getDoublePropertyWithDefault("pifo_threshold", 0.5)
+                );
+
+            case "ppifo":
+                return new PPIFOOutputPortGenerator(
+                    Simulator.getConfiguration().getIntegerPropertyOrFail("output_port_number_queues"),
+                    Simulator.getConfiguration().getIntegerPropertyOrFail("output_port_max_size_per_queue_packets")
+                );
+
+            
+            case "wfqppifo":
+                return new WFQPPIFOOutputPortGenerator(
+                    Simulator.getConfiguration().getIntegerPropertyOrFail("output_port_number_queues"),
+                    Simulator.getConfiguration().getIntegerPropertyOrFail("output_port_max_size_per_queue_packets")
+            );
 
             default:
                 throw new PropertyValueInvalidException(

@@ -167,6 +167,14 @@ class TrafficSelector {
                                     PoissonArrivalPlanner.PairDistribution.DUAL_ALL_TO_ALL_SERVER_FRACTION
                             );
 
+                        case "incast":
+                            return new PoissonArrivalPlanner(
+                                idToTransportLayer,
+                                Simulator.getConfiguration().getIntegerPropertyOrFail("traffic_lambda_flow_starts_per_s"),
+                                flowSizeDistribution,
+                                PoissonArrivalPlanner.PairDistribution.INCAST
+                            );
+                            
                         default:
                             throw new PropertyValueInvalidException(Simulator.getConfiguration(), "traffic_probabilities_generator");
 

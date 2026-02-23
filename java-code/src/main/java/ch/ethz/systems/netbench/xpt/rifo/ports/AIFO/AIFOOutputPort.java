@@ -19,26 +19,26 @@ import ch.ethz.systems.netbench.xpt.tcpbase.FullExtTcpPacket;
 
 public class AIFOOutputPort extends OutputPort {
     private final long maxQueueSize;
-    private int windowSize;
+    private long windowSize;
     
     private Lock reentrantLock;
 
     private float k;
-    private int maxRank;
+    private long maxRank;
     
     private Queue qWindow;
 
-    private int count;
+    private long count;
     private double avgqlen;
     private double avgcount;
 
     private double qlen;
 
     //Control the sample rate
-    private int rankRange;
+    private long rankRange;
     private boolean isServer;
 
-    AIFOOutputPort(NetworkDevice ownNetworkDevice, NetworkDevice targetNetworkDevice, Link link, long maxQueueSize, int windowSize, int rankRange, float kValue) {
+    AIFOOutputPort(NetworkDevice ownNetworkDevice, NetworkDevice targetNetworkDevice, Link link, long maxQueueSize, long windowSize, long rankRange, float kValue) {
         super(ownNetworkDevice, targetNetworkDevice, link, new LinkedBlockingQueue<Packet>());
         //super(ownNetworkDevice, targetNetworkDevice, link, new WFQAIFOOutputQueue<Packet>());
         // ignore this maxQueueSize
@@ -92,7 +92,7 @@ public class AIFOOutputPort extends OutputPort {
 //            }
 
 
-            Integer rank = (int) header.getPriority();
+            long rank = header.getPriority();
 
             // ** (total) length of the queue
 
@@ -149,16 +149,16 @@ public class AIFOOutputPort extends OutputPort {
 
                         // We compute the perceived rank
                         Object[] contentPIFO = super.getQueue().toArray();
-                        int inversion_count = 0;
+                        long inversion_count = 0;
                         if (contentPIFO.length > 0) {
                             for (int j = 0; j < contentPIFO.length; j++) {
-                                int r = (int) ((FullExtTcpPacket) contentPIFO[j]).getPriority();
+                                long r = ((FullExtTcpPacket) contentPIFO[j]).getPriority();
                                 if (r > p.getPriority()) {
                                     inversion_count ++;
                                 }
                             }
                             if (inversion_count != 0) {
-                                SimulationLogger.logInversionsPerRank(this.getOwnId(), (int) p.getPriority(), inversion_count);
+                                SimulationLogger.logInversionsPerRank(this.getOwnId(), p.getPriority(), inversion_count);
                             }
                         }
                     }
@@ -186,11 +186,11 @@ public class AIFOOutputPort extends OutputPort {
         }
     }
 
-    public boolean compareQuantile(int priority, double quantile) {
+    public boolean compareQuantile(long priority, double quantile) {
         if (qWindow.size() == 0)
             return true;
         Object[] contentPIFO = qWindow.toArray();
-        int count = 0;
+        long count = 0;
         for (int i =0; i<contentPIFO.length; i++) {
             FullExtTcpPacket packet = (FullExtTcpPacket) contentPIFO[(int) i];
             if (priority > packet.getPriority())

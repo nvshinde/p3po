@@ -9,10 +9,10 @@ public class RIFOOutputPortGenerator extends OutputPortGenerator {
     private final long maxQueueSize;
 //    private final int windowSize;
 
-    private final int rankRange;
+    private final long rankRange;
     private final float kValue;
 
-    public RIFOOutputPortGenerator(long maxQueueSize, int rankRange, float kValue) {
+    public RIFOOutputPortGenerator(long maxQueueSize, long rankRange, float kValue) {
         this.maxQueueSize = maxQueueSize;
         this.rankRange = rankRange;
         this.kValue = kValue;

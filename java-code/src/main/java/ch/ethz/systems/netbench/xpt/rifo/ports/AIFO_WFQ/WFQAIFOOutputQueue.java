@@ -8,7 +8,7 @@ import java.util.concurrent.locks.ReentrantLock;
 
 public class WFQAIFOOutputQueue<Packet> extends LinkedBlockingQueue<Packet> {
     private Lock reentrantLock;
-    private int round;
+    private long round;
 
     public WFQAIFOOutputQueue(){
         super();
@@ -19,7 +19,7 @@ public class WFQAIFOOutputQueue<Packet> extends LinkedBlockingQueue<Packet> {
     /*Round is the virtual start time of the last dequeued packet across all flows*/
     public void updateRound(Packet p){
         PriorityHeader header = (PriorityHeader) p;
-        int rank = (int)header.getPriority();
+        long rank = header.getPriority();
         this.round = rank;
     }
 
@@ -36,7 +36,7 @@ public class WFQAIFOOutputQueue<Packet> extends LinkedBlockingQueue<Packet> {
         }
     }
 
-    public int getRound() {
+    public long getRound() {
         return this.round;
     }
 

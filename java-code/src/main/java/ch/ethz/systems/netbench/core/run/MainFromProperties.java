@@ -29,6 +29,8 @@ public class MainFromProperties {
      */
     public static void main(String args[]) {
 
+        System.out.println("\n\nNEW RUN ==========================");
+
         // Load in the configuration properties
         NBProperties runConfiguration = generateRunConfigurationFromArgs(args);
 

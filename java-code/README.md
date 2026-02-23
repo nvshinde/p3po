@@ -1,7 +1,7 @@
 
-# RIFO: Analysis and performance evaluation (Simulation)
+# P3PO and PPQA
 
-## How to build and run RIFO
+## How to build and run
 
 #### 1. Software dependencies
 
@@ -20,37 +20,47 @@ mvn clean compile assembly:single
 
 1. You can execute a demo run by using the following command:
     ```
-    java -jar -ea NetBench.jar x
+   cd P3PO\java-code\
+   java -jar -ea NetBench.jar [.properties filename]
     ``` 
-   where `x` is the index of figure in the paper (i.e. 6,7, 8, 9, 11, 12, 13, or 0) (e.g., `java -jar -ea NetBench.jar 6` runs simulations for Figure 6). You can run all experiments together sequentially by setting `x` to 0.
-   **Please avoid opening multiple terminals and running multiple figures concurrently, as overlapping temp file paths may cause conflicts. Ensure you have sufficient disk space for the experiments, as the `temp` directory can grow significantly depending on the number of simulations. Running all simulations requires more than 2.5TB of disk space and may take 2-3 months to complete. To save disk space and speed up simulation execution, consider reducing the link capacities by an order of magnitude.**
+   where `.properties filename` is the simulation you want to run, for example: `projects/p3po/runs/microbenchmark/fairness/n3/PIFO.properties`. There are run files with names `run-*`, that will run simulations as per their names. 
 
-2. After running the experiments, the log files are saved in the `./temp/rifo/rifo_evaluation` folder
+2. After running the experiments, the log files are saved in the `projects/p3po/outputs` folder. The experiments are set to run for 30 repetitions, which take very long time. You can change the repetitions to atleast 2 times in the `run-*` files by changing the for loop. 
 
-3. If you have python 3 installed, you can view calculated statistics about flow completion and port utilization (e.g. mean FCT, 99th %-tile port utilization, ....) in the `./temp/rifo/.../analysis` folder
+3. There are `run-all.sh` files in subfolders that will perform the analysis and output plots which should be run from the base directory i.e. `java-code` 
+   ```
+      cd P3PO\java-code\
+      ./projects/p3po/plots/microbenchmark/comparisons/n3/wfq/run-all.sh
+   ```
+   Each folder has a `run-all.sh` file that runs analysis and plots for that sub-folder only. This provides granularity to run analysis on a specific folder. Traverse deep into a folder if you want to perform isolated analysis for that simulation.
 
-4. The plotable statistics will be stored in the `./projects/rifo/plots` folder after running the experiments.
-
-5. We provide a script within each directory to plot the figures of the paper in `pdf` format.
+4. The plots are stored in `projects/p3po/plots/`, which appropriately named folders. Each plot is available in a different sub-directory. 
 
 #### 4. Example
 
-Let's now go for an example, wanting to reproduce the experiments required to reproduce Figure 7: Simulation results of web search workload to minimize FCT.
+Plotting number of packet comparisons for Linear topology with WFQ and datamining workload.
 
 1. Build the executable `NetBench.jar` by using the following maven command in the directory you have the code: `mvn clean compile assembly:single`
 
-2. Execute those simulations by using the following command: `java -jar -ea NetBench.jar 8`. This command is to invoke the main method of `./src/main/java/ch.ethz.systems.netbench/core/run/MainFigure8.java`
+2. Execute those simulations by using the following command:
+```
+   $ cd P3PO/java-code
+   $ ./run-microbench-packet-comps-n3-wfq-dm.sh
+   $ ./projects/p3po/plots/microbenchmark/comparisons/n3/wfq/datamining/run-all.sh
+```
+   The run file will multiple `.properties` files for different schedulers and loads.
 
-3. Look into folder `temp/rifo/` to find the raw log files for this simulations run.
+3. Look into folder `projects/p3po/outputs/` to find the raw log files for this simulations run.
 
-4. Look into folder `projects/rifo/plots/rifo_evaluation/pFabric/data_mining_workload`, which  contains the analysis of those log files and data for generating the plots.
+4. Look into folder `projects/p3po/plots/microbenchmark/comparisons/n3/wfq/datamining/*`, which  contains the analysis of those log files and data for generating the plots.
 
-5. We provide a script `fig-FCT-dm.py` to generate three figures for the performance of algorithms on data_mining workload.
+#### 5. Running time and storage
 
+The running time of the experiments depends on the machine you use and can vary a lot for each run. Reduce the number of repetitions to reduce the runtime. The runtime can go into weeks.
 
-#### 5. Running time
+A docker file is provided in the P3PO directory to containerize the runs. After building the docker image, you can run the docker image and attach to it. Te same commands as above can be used.
 
-The running time of the experiments depends on the machine you use and can vary a lot for each run.
+The storage required to store all the outputs is in order of hundreds of GBs.
 
 ## Software structure
 
@@ -75,29 +85,17 @@ More information about the framework can be found in the thesis located at [http
 
 1. Make sure you understand and ran through the Getting Started section above.
 
-2. All the generated files by RIFO are placed within the `./projects/rifo` folder and you can check it for further details.
+2. All the generated files by P3PO and PPQA are placed within the `./projects/p3po` folder and you can check it for further details.
 
-* **Run configurations**:  To run each experiment, you need to have a configuration file that specifies the settings for that run. Each run's configuration files are in the `./projects/rifo/runs` directory. We utilize the AIFO approach to overwrite some of the configuration parameters in the `MainFigure_.java` files located in the `./src/main/java/ch/ethz/systems/netbench/core/run` directory.
+* **Run configurations**:  To run each experiment, you need to have a configuration file that specifies the settings for that run. Each run's configuration files are in the `./projects/p3po/runs` directory.
 
-* **Output simulations**: The output of the runs are written to the `./temp/rifo` folder. This directory is useful when you want to run experiments for one of the algorithms and check its impact on the performance.
+* **Output simulations**: The output of the runs are written to the `./projects/p3po/outputs` folder. This directory is useful when you want to run experiments for one of the algorithms and check its impact on the performance.
 
-* **Result analysis**: The scripts used to analyze the simulation results, `analyze.py`, and to generate the paper plots, `plot.gnuplot`, are placed in the `./projects/sppifo/plots` folder, under the same organizational structure:
+* **Result analysis**: The scripts used to analyze the simulation results and to generate the paper plots, are placed in the `./projects/p3po/plots` folder, under the same organizational structure.
 
-   * `./project/rifo/plots/rifo_evaluation/pFabric/web_search_workload` contains the results for Figure 6.
-   * `./project/rifo/plots/rifo_evaluation/pFabric/data_mining_workload` contains the results for Figure 7.
-   * `./project/rifo/plots/rifo_evaluation/pFabric/web_search_workload_T` contains the results for Figure 8.
-   * `./project/rifo/plots/rifo_evaluation/pFabric/web_search_workload_q_len` contains the results for Figure 9.
-   * `./project/rifo/plots/rifo_evaluation/fairness/web_search_workload` contains the results for Figure 11.
-   * `./project/rifo/plots/rifo_evaluation/fairness/data_mining_search_workload` contains the results for Figure 12.
-   * `./project/rifo/plots/rifo_evaluation/pFabric/web_search_workload_pareto` contains the results for Figure 13.
+#### Extensions to the original [NetBench](https://github.com/ndal-eth/netbench) and [RIFO](https://github.com/mostafaei/RIFO)
 
-* **Main file to run the simulations**: You can run each experiment using the `MainFigure_.java` file in `src/main/java/ch.ethz.systems.netbench/core/run`. The duration of each experiment is one second, but depending on the capacity of the links and the amount of generated traffic, the actual running time of the experiments varies. by running each file, NetBench will simulate `./projects/rifo/runs` and put them in `./temp/rifo/`. The results of those runs will be stored in `./projects/rifo/plots` as plots, along with the data to generate them.
-
-   * Pro tip: Just import the `pom.xml` file to your favorite SDK (we used [IntelliJ IDEA](https://www.jetbrains.com/idea/download/)), which provides all the configuration for the Maven project.
-
-#### Extensions to the original [NetBench](https://github.com/ndal-eth/netbench) and [AIFO](https://github.com/netx-repo/AIFO)
-
-We utilize AIFO's extensions to the original NetBench simulator. Details about those extensions in the following lines.
+We utilize RIFO's extensions to the original NetBench simulator. Details about those extensions in the following lines.
 
 * **Output ports and transport layers**: They can be found within the *xpt (experimental)* sub-package in the main source code of the simulator (i.e., `src.main.java.ch.ethz.systems.netbench.xpt`). In particular:
 

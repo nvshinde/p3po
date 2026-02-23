@@ -10,6 +10,8 @@ public class FlowLogger {
     // of throughput
     private static final long STATISTIC_SAMPLE_INTERVAL_BYTES = 50000;
 
+    private static final long LOG_THROUGHPUT_DURATION = 40000;
+
     // Static flow information
     private final long flowId;
     private final int sourceId;
@@ -136,7 +138,8 @@ public class FlowLogger {
     public void logFlowAcknowledged(long sizeByte) {
         receivedBytes += sizeByte;
         totalBytesReceived += sizeByte;
-        if (receivedBytes > 5000 || flowSizeByte == totalBytesReceived) {
+        // if (receivedBytes > 5000 || flowSizeByte == totalBytesReceived) {
+        if (flowSizeByte == totalBytesReceived || (Simulator.getCurrentTime() - measureStartTime) > LOG_THROUGHPUT_DURATION) {
             if (flowThroughputEnabled) {
                 SimulationLogger.logFlowThroughput(flowId, sourceId, targetId, receivedBytes, measureStartTime, Simulator.getCurrentTime());
             }
@@ -144,6 +147,7 @@ public class FlowLogger {
             measureStartTime = Simulator.getCurrentTime();
             if (flowSizeByte == totalBytesReceived) {
                 flowEndTime = Simulator.getCurrentTime();
+                SimulationLogger.logFlowFinishTimes(flowId, flowEndTime);
             }
         }
     }
@@ -217,6 +221,7 @@ public class FlowLogger {
      * @return  True iff flow has been completed confirmed
      */
     boolean isCompleted() {
+// DIFF: SPPIFO
 //        return totalBytesReceived == flowSizeByte;
         return totalBytesReceived >= flowSizeByte;
     }

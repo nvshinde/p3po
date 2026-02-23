@@ -15,38 +15,38 @@ import java.util.concurrent.locks.Lock;
 
 public class WFQPIFOQueue extends PriorityBlockingQueue implements Queue {
 
-    private final int maxItems;
+    private final long maxItems;
     private Lock reentrantLock;
     private int ownId;
     private int targetId;
 
     /*STFQ Attributes*/
-    private final Map last_finishTime;
-    private int round;
+    private final Map<Long, Long> last_finishTime;
+    private long round;
 
     public WFQPIFOQueue(long maxItems, int targetId, int ownId){
         this.ownId = ownId;
         this.targetId = targetId;
 
-        this.maxItems = (int)maxItems;
+        this.maxItems = maxItems;
         this.reentrantLock = new ReentrantLock();
 
         /*STFQ Attributes*/
-        this.last_finishTime = new HashMap();
+        this.last_finishTime = new HashMap<Long, Long>();
         this.round = 0;
     }
 
     /*Rank computation following STFQ as proposed in the PIFO paper*/
-    public int computeRank(Packet p){
-        int startTime = this.round;
+    public long computeRank(Packet p){
+        long startTime = this.round;
         if(last_finishTime.containsKey(p.getFlowId())){
-            if((int) last_finishTime.get(p.getFlowId()) > round){
-                startTime = (int)last_finishTime.get(p.getFlowId());
+            if(last_finishTime.get(p.getFlowId()) > round){
+                startTime = last_finishTime.get(p.getFlowId());
             }
         }
         
-        int flowWeight = 8;
-        int finishingTime_update = startTime + ((int)p.getSizeBit()/flowWeight);
+        long flowWeight = 8;
+        long finishingTime_update = startTime + (long)((double)p.getSizeBit()/flowWeight);
         last_finishTime.put(p.getFlowId(), finishingTime_update);
         return startTime;
     }
@@ -54,7 +54,7 @@ public class WFQPIFOQueue extends PriorityBlockingQueue implements Queue {
     /*Round is the virtual start time of the last dequeued packet across all flows*/
     public void updateRound(Packet p){
         PriorityHeader header = (PriorityHeader) p;
-        int rank = (int)header.getPriority();
+        long rank = header.getPriority();
         this.round = rank;
     }
 
@@ -64,7 +64,7 @@ public class WFQPIFOQueue extends PriorityBlockingQueue implements Queue {
 
         /*Rank computation*/
         FullExtTcpPacket packet = (FullExtTcpPacket) o;
-        int rank = this.computeRank(packet);
+        long rank = this.computeRank(packet);
 
         PriorityHeader header = (PriorityHeader) packet;
         header.setPriority((long)rank); // This makes no effect since each switch recomputes the ranks
@@ -79,10 +79,24 @@ public class WFQPIFOQueue extends PriorityBlockingQueue implements Queue {
                 Object[] contentPIFO = this.toArray();
                 Arrays.sort(contentPIFO);
                 packet = (FullExtTcpPacket) contentPIFO[this.size()-1];
-                last_finishTime.put(packet.getFlowId(), (int)last_finishTime.get(packet.getFlowId()) - ((int)packet.getSizeBit()/8));
+                last_finishTime.put(packet.getFlowId(), last_finishTime.get(packet.getFlowId()) - (long)((double)packet.getSizeBit()/8));
                 this.remove(packet);
                 return packet;
             }
+
+            // add comparisons
+            Object[] linearPifo = super.toArray();
+            Arrays.sort(linearPifo);
+
+            long count = 0;
+            for (Object tmp : linearPifo) {
+                count += 1L;
+                if (o == tmp) {
+                    break;
+                }
+            }
+            ((Packet)o).addComparisons(this.size() - count);
+
             return null;
         } finally {
             this.reentrantLock.unlock();

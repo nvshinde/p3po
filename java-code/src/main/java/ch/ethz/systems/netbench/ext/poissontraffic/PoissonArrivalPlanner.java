@@ -1,3 +1,4 @@
+// DIFF: SPPIFO
 package ch.ethz.systems.netbench.ext.poissontraffic;
 
 import ch.ethz.systems.netbench.core.Simulator;
@@ -13,7 +14,6 @@ import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
 import java.util.*;
-import java.util.Random;
 
 public class PoissonArrivalPlanner extends TrafficPlanner {
 
@@ -24,7 +24,8 @@ public class PoissonArrivalPlanner extends TrafficPlanner {
         PARETO_SKEW_DISTRIBUTION,
         PAIRINGS_FRACTION,
         DUAL_ALL_TO_ALL_FRACTION,
-        DUAL_ALL_TO_ALL_SERVER_FRACTION
+        DUAL_ALL_TO_ALL_SERVER_FRACTION,
+        INCAST
     }
 
     private double lambdaFlowStartsPerSecond;
@@ -92,6 +93,10 @@ public class PoissonArrivalPlanner extends TrafficPlanner {
 
             case DUAL_ALL_TO_ALL_SERVER_FRACTION:
                 this.setPairProbabilitiesDualAllToAllServerFraction();
+                break;
+
+            case INCAST:
+                this.setPairProbabilitiesIncast();
                 break;
 
             default:
@@ -168,6 +173,39 @@ public class PoissonArrivalPlanner extends TrafficPlanner {
             System.out.println("ToR #" + tors.get(i) + " has probability " + probRes.get(i));
         }
 
+    }
+
+    private void setPairProbabilitiesIncast() {
+
+        System.out.println("Generating incast pair probabilities between all nodes with a transport layer to a single node...");
+
+        // Parameters
+        int numReceiverServers = Simulator.getConfiguration().getIntegerPropertyWithDefault("traffic_probabilities_incast_num_receivers", 1);
+
+        List<Integer> servers = new ArrayList<>();
+        for (Integer i : idToTransportLayerMap.keySet()) {
+            servers.add(i);
+        }
+        Collections.shuffle(servers, Simulator.selectIndependentRandom("incast_shuffle"));
+
+        List<Integer> receiverServers = servers.subList(0, numReceiverServers);
+        List<Integer> senderServers = servers.subList(numReceiverServers, servers.size());
+
+        System.out.println("Senders: " + senderServers);
+        System.out.println("Receivers: " + receiverServers);
+        double serversPairProb = 1.0 / (senderServers.size());
+
+        for (int sender : senderServers) {
+            for (int receiver : receiverServers) {
+                this.randomPairGenerator.add(serversPairProb, new ImmutablePair<>(sender,receiver));
+            }
+        }
+
+        SimulationLogger.logInfo("INCAST_NUM_RECEIVERS", String.valueOf(numReceiverServers));
+        SimulationLogger.logInfo("INCAST_RECEIVER_SERVERS", receiverServers.toString());
+        SimulationLogger.logInfo("INCAST_NUM_SENDERS", String.valueOf(senderServers.size()));
+        SimulationLogger.logInfo("INCAST_SENDER_SERVERS", senderServers.toString());
+        System.out.println(" done.");
     }
 
     /**

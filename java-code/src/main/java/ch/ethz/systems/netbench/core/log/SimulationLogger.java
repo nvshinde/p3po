@@ -1,3 +1,5 @@
+// DIFF: SPPIFO
+
 package ch.ethz.systems.netbench.core.log;
 
 import ch.ethz.systems.netbench.core.Simulator;
@@ -54,6 +56,19 @@ public class SimulationLogger {
     // Settings
     private static boolean logHumanReadableFlowCompletionEnabled;
 
+    // Additions
+    private static BufferedWriter writerEndToEndDelayFile;
+    private static final Map<Long, Long> endToEndDelays = new HashMap<Long, Long>();
+    private static final Map<Long, Long> pktCount =  new HashMap<Long, Long>();
+
+    private static BufferedWriter writerComparisonsFile;
+    private static final Map<Long, Long> packetComparisons = new HashMap<Long, Long>();
+    
+    private static BufferedWriter writerPacketDropsFile;
+    private static final Map<Long, Long> packetDrops = new HashMap<Long, Long>();
+    
+    private static BufferedWriter writerflowFinishTimesFile;
+    private static final Map<Long, Long> flowFinishTimes = new HashMap<Long, Long>();
     /**
      * Increase a basic statistic counter with the given name by one.
      *
@@ -181,6 +196,11 @@ public class SimulationLogger {
             writerFlowCompletionCsvFile = openWriter("flow_completion.csv.log");
             writerFlowCompletionFile = openWriter("flow_completion.log");
 
+            writerEndToEndDelayFile = openWriter("end_to_end_delay.log");
+            writerPacketDropsFile = openWriter("flow_packet_drops.log");
+            writerComparisonsFile = openWriter("per_flow_comparisons.log");
+            writerflowFinishTimesFile = openWriter("per_flow_finish_times.log");
+
             writerWindowLengthFile = openWriter("window_length.log");
 
             writerRankReceived = openWriter("rank_at_10.log");
@@ -278,6 +298,69 @@ public class SimulationLogger {
             writerPortUtilizationCsvFile.close();
             writerFlowCompletionFile.close();
 
+            Iterator it = endToEndDelays.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry pair = (Map.Entry)it.next();
+                long tmpFlowId = (long) pair.getKey();
+                long tmpDelay = (long) pair.getValue();
+                long tmpPktCnt = pktCount.get(tmpFlowId);
+                it.remove();
+
+                try{
+                    writerEndToEndDelayFile.write(tmpFlowId + "," + (tmpDelay/tmpPktCnt) + "\n");
+                } catch (IOException e) {
+                    throw new LogFailureException(e);
+                }
+            }
+            writerEndToEndDelayFile.close();
+
+            Iterator packet_drop_it = packetDrops.entrySet().iterator();
+            while (packet_drop_it.hasNext()) {
+                Map.Entry pair = (Map.Entry)packet_drop_it.next();
+                long flowid = (long) pair.getKey();
+                long drops = (long) pair.getValue();
+                packet_drop_it.remove();
+
+                try {
+                    writerPacketDropsFile.write(flowid + "," + drops + "\n");
+                } catch (IOException e) {
+                    throw new LogFailureException(e);
+                }
+            }
+            writerPacketDropsFile.close();
+
+            Iterator flowFinishTimes_it = flowFinishTimes.entrySet().iterator();
+            while (flowFinishTimes_it.hasNext()) {
+                Map.Entry pair = (Map.Entry)flowFinishTimes_it.next();
+                long flowid = (long) pair.getKey();
+                long absFinishTimeNs = (long) pair.getValue();
+                flowFinishTimes_it.remove();
+
+                try {
+                    writerflowFinishTimesFile.write(flowid + "," + absFinishTimeNs + "\n");
+                } catch (IOException e) {
+                    throw new LogFailureException(e);
+                }
+            }
+            writerflowFinishTimesFile.close();
+
+            Iterator pktComparisons_it = packetComparisons.entrySet().iterator();
+            while (pktComparisons_it.hasNext()) {
+                Map.Entry pair = (Map.Entry) pktComparisons_it.next();
+                long flowid = (long) pair.getKey();
+                long tmpPktCnt = pktCount.get(flowid);
+                long comparisons = (long) pair.getValue();
+
+                pktComparisons_it.remove();
+
+                try {
+                    writerComparisonsFile.write(flowid + "," + (comparisons/tmpPktCnt) + "\n");
+                } catch (IOException e) {
+                    throw new LogFailureException(e);
+                }
+            }
+            writerComparisonsFile.close();
+
             writerWindowLengthFile.close();
 
             // SP-PIFO: Close log files
@@ -328,7 +411,7 @@ public class SimulationLogger {
         }
     }
 
-    public static void logInversionsPerRank(int id, int rank, long inversion) {
+    public static void logInversionsPerRank(int id, long rank, long inversion) {
         try {
             //System.out.println(id + "-------------"+rank+"------------"+inversion);
             writerInversionsTracking.write(id + "," + rank + "," + inversion + "\n");
@@ -385,6 +468,36 @@ public class SimulationLogger {
             writerFlowThroughputFile.write(flowId + "," + sourceId + "," + targetId + "," + amountBytes + "," + absStartTimeNs + "," + absEndTimeNs + "\n");
         } catch (IOException e) {
             throw new LogFailureException(e);
+        }
+    }
+
+    public static void logEndToEndDelay(long flowId, int sourceId, int targetId, long endToEndDelay) {
+        if (endToEndDelays.containsKey(flowId)) {
+            endToEndDelays.put(flowId, endToEndDelays.get(flowId) + endToEndDelay);
+            pktCount.put(flowId, pktCount.get(flowId) + 1);
+        } else {
+            endToEndDelays.put(flowId, endToEndDelay);
+            pktCount.put(flowId, 1L);
+        }
+    }
+
+    public static void logFlowPacketDrops(long flowId) {
+        if (packetDrops.containsKey(flowId)) {
+            packetDrops.put(flowId, packetDrops.get(flowId)+1);
+        } else {
+            packetDrops.put(flowId, 1L);
+        }
+    }
+
+    public static void logFlowFinishTimes(long flowid, long absEndTimeNs) {
+        flowFinishTimes.put(flowid, absEndTimeNs);
+    }
+
+    public static void logPacketComparisons(long flowId, int sourceId, int targetId, long comparisons) {
+        if (packetComparisons.containsKey(flowId)) {
+            packetComparisons.put(flowId, packetComparisons.get(flowId) + comparisons);
+        } else {
+            packetComparisons.put(flowId, comparisons);
         }
     }
 

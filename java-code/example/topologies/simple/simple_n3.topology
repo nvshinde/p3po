@@ -1,0 +1,17 @@
+# Topology:
+# 0--2--1
+#
+# 0, 1 nodes are ToRs; 2 is switch
+
+# Details
+|V|=3
+|E|=4
+ToRs=set(0,1)
+Servers=set(0,1)
+Switches=set(2)
+
+# Links
+0 2
+2 0
+1 2
+2 1

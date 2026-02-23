@@ -14,6 +14,12 @@ import ch.ethz.systems.netbench.core.SelfDefinedFlows;
 import java.util.LinkedList; 
 import java.util.Queue;
 
+import ch.ethz.systems.netbench.xpt.rifo.ports.P3PO.P3POQueue;
+import ch.ethz.systems.netbench.xpt.rifo.ports.P3PO_WFQ.WFQP3POQueue;
+import ch.ethz.systems.netbench.xpt.rifo.ports.SIFTER.SIFTERQueue;
+import ch.ethz.systems.netbench.xpt.rifo.ports.SIFTER_WFQ.WFQSIFTERQueue;
+import ch.ethz.systems.netbench.xpt.rifo.ports.PPIFO.PPIFOQueue;
+import ch.ethz.systems.netbench.xpt.rifo.ports.PPIFO_WFQ.WFQPPIFOQueue;
 /**
  * Abstraction for an output port on a network device.
  *
@@ -41,9 +47,9 @@ public abstract class OutputPort {
     // Logging utility
     private final PortLogger logger;
 
-    public int[] A;
+    public long[] A;
     public Queue  buffQueue;
-    public int numRanks;
+    public long numRanks;
     /**
      * Constructor.
      *
@@ -121,6 +127,202 @@ public abstract class OutputPort {
                 // Convert to IP packet
                 IpHeader ipHeader = (IpHeader) packet;
                 if (ipHeader.getSourceId() == this.getOwnId()) {
+                    SimulationLogger.increaseStatisticCounter("PACKETS_DROPPED_AT_SOURCE");
+                }
+            }
+        }
+    }
+
+    protected final void P3POEnqueue(Packet packet) {
+        if (!isSending) {
+            logger.logLinkUtilized(true);
+            Simulator.registerEvent(new PacketDispatchedEvent(packet.getSizeBit()/link.getBandwidthBitPerNs(), 
+            packet, 
+            this
+            ));
+
+            isSending = true;
+        } else {
+            P3POQueue pq = (P3POQueue) queue;
+            FullExtTcpPacket droppedPacket = (FullExtTcpPacket) pq.offerPacket(packet);
+
+            bufferOccupiedBits += packet.getSizeBit();
+            logger.logQueueState(queue.size(), bufferOccupiedBits);
+
+            if (droppedPacket != null) {
+                bufferOccupiedBits -= droppedPacket.getSizeBit();
+                logger.logQueueState(queue.size(), bufferOccupiedBits);
+
+                SimulationLogger.logFlowPacketDrops(droppedPacket.getFlowId());
+                SimulationLogger.increaseStatisticCounter("PACKETS_DROPPED");          
+
+                IpHeader ipHdr = (IpHeader) droppedPacket;
+                if (ipHdr.getSourceId() == this.getOwnId()) {
+                    SimulationLogger.increaseStatisticCounter("PACKETS_DROPPED_AT_SOURCE");
+                }
+            }
+        }
+    }
+
+    protected final void WFQP3POEnqueue(Packet packet) {
+        if (!isSending) {
+            logger.logLinkUtilized(true);
+            Simulator.registerEvent(new PacketDispatchedEvent(packet.getSizeBit()/link.getBandwidthBitPerNs(),
+            packet,
+            this
+            ));
+
+            isSending = true;
+        } else {
+            WFQP3POQueue pq = (WFQP3POQueue) queue;
+            FullExtTcpPacket droppedPacket = (FullExtTcpPacket) pq.offerPacket(packet);
+
+            bufferOccupiedBits += packet.getSizeBit();
+            logger.logQueueState(queue.size(), bufferOccupiedBits);
+
+            if (droppedPacket != null) {
+                bufferOccupiedBits -= droppedPacket.getSizeBit();
+                logger.logQueueState(queue.size(), bufferOccupiedBits);
+
+                SimulationLogger.logFlowPacketDrops(droppedPacket.getFlowId());
+                SimulationLogger.increaseStatisticCounter("PACKETS_DROPPED");
+
+                IpHeader ipHdr = (IpHeader) droppedPacket;
+                if (ipHdr.getSourceId() == this.getOwnId()) {
+                    SimulationLogger.increaseStatisticCounter("PACKETS_DROPPED_AT_SOURCE");
+                }
+            }
+        }
+    }
+
+    protected final void SIFTEREnqueue(Packet packet) {
+        if (!isSending) {
+            logger.logLinkUtilized(true);
+
+            Simulator.registerEvent(
+                new PacketDispatchedEvent(
+                    (long)((double)packet.getSizeBit()/link.getBandwidthBitPerNs()),
+                    packet,
+                    this
+                ));
+            
+            isSending = true;
+        } else {
+            SIFTERQueue sq = (SIFTERQueue) queue;
+            FullExtTcpPacket droppedPacket = (FullExtTcpPacket) sq.offerPacket(packet);
+
+            bufferOccupiedBits += packet.getSizeBit();
+            logger.logQueueState(queue.size(), bufferOccupiedBits);
+
+            if (droppedPacket != null) {
+                bufferOccupiedBits -= droppedPacket.getSizeBit();
+                logger.logQueueState(queue.size(), bufferOccupiedBits);
+
+                SimulationLogger.logFlowPacketDrops(droppedPacket.getFlowId());
+                SimulationLogger.increaseStatisticCounter("PACKETS_DROPPED");
+
+                IpHeader ipHdr = (IpHeader) droppedPacket;
+                if (ipHdr.getSourceId() == this.getOwnId()) {
+                    SimulationLogger.increaseStatisticCounter("PACKETS_DROPPED_AT_SOURCE");
+                }
+            }
+        }
+    }
+
+    protected final void WFQSIFTEREnqueue(Packet packet) {
+        if (!isSending) {
+            logger.logLinkUtilized(true);
+
+            Simulator.registerEvent(
+                new PacketDispatchedEvent(
+                    (long)((double)packet.getSizeBit()/link.getBandwidthBitPerNs()),
+                    packet,
+                    this
+                ));
+            
+            isSending = true;
+        } else {
+            WFQSIFTERQueue sq = (WFQSIFTERQueue) queue;
+            FullExtTcpPacket droppedPacket = (FullExtTcpPacket) sq.offerPacket(packet);
+
+            bufferOccupiedBits += packet.getSizeBit();
+            logger.logQueueState(queue.size(), bufferOccupiedBits);
+
+            if (droppedPacket != null) {
+                bufferOccupiedBits -= droppedPacket.getSizeBit();
+                logger.logQueueState(queue.size(), bufferOccupiedBits);
+
+                SimulationLogger.logFlowPacketDrops(droppedPacket.getFlowId());
+                SimulationLogger.increaseStatisticCounter("PACKETS_DROPPED");
+
+                IpHeader ipHdr = (IpHeader) droppedPacket;
+                if (ipHdr.getSourceId() == this.getOwnId()) {
+                    SimulationLogger.increaseStatisticCounter("PACKETS_DROPPED_AT_SOURCE");
+                }
+            }
+        }
+    }
+
+    protected final void PPIFOEnqueue(Packet packet) {
+        if (!isSending) {
+            logger.logLinkUtilized(true);
+            Simulator.registerEvent(
+                new PacketDispatchedEvent(
+                    (long)((double)packet.getSizeBit()/link.getBandwidthBitPerNs()),
+                    packet,
+                    this
+                ));
+
+            isSending = true;
+        } else {
+            PPIFOQueue pq = (PPIFOQueue) getQueue();
+            FullExtTcpPacket droppedPacket = (FullExtTcpPacket) pq.offerPacket(packet);
+
+            bufferOccupiedBits += packet.getSizeBit();
+            logger.logQueueState(queue.size(), bufferOccupiedBits);
+
+            if (droppedPacket != null) {
+                bufferOccupiedBits -= droppedPacket.getSizeBit();
+                logger.logQueueState(queue.size(), bufferOccupiedBits);
+
+                SimulationLogger.logFlowPacketDrops(droppedPacket.getFlowId());
+                SimulationLogger.increaseStatisticCounter("PACKETS_DROPPED");
+
+                IpHeader ipHdr = (IpHeader) droppedPacket;
+                if (ipHdr.getSourceId() == this.getOwnId()) {
+                    SimulationLogger.increaseStatisticCounter("PACKETS_DROPPED_AT_SOURCE");
+                }
+            }
+        }
+    }
+
+    protected final void WFQPPIFOEnqueue(Packet packet) {
+        if (!isSending) {
+            logger.logLinkUtilized(true);
+            Simulator.registerEvent(
+                new PacketDispatchedEvent(
+                    (long)((double)packet.getSizeBit()/link.getBandwidthBitPerNs()),
+                    packet,
+                    this
+                ));
+
+            isSending = true;
+        } else {
+            WFQPPIFOQueue pq = (WFQPPIFOQueue) getQueue();
+            FullExtTcpPacket droppedPacket = (FullExtTcpPacket) pq.offerPacket(packet);
+
+            bufferOccupiedBits += packet.getSizeBit();
+            logger.logQueueState(queue.size(), bufferOccupiedBits);
+
+            if (droppedPacket != null) {
+                bufferOccupiedBits -= droppedPacket.getSizeBit();
+                logger.logQueueState(queue.size(), bufferOccupiedBits);
+
+                SimulationLogger.logFlowPacketDrops(droppedPacket.getFlowId());
+                SimulationLogger.increaseStatisticCounter("PACKETS_DROPPED");
+
+                IpHeader ipHdr = (IpHeader) droppedPacket;
+                if (ipHdr.getSourceId() == this.getOwnId()) {
                     SimulationLogger.increaseStatisticCounter("PACKETS_DROPPED_AT_SOURCE");
                 }
             }
@@ -246,16 +448,28 @@ public abstract class OutputPort {
             // Pop from queue
             buffQueue.poll();
             Packet packetFromQueue = queue.poll();
+
+            if (packetFromQueue == null) {
+                System.out.println(ownId);
+            }
             
             decreaseBufferOccupiedBits(packetFromQueue.getSizeBit());
             logger.logQueueState(queue.size(), bufferOccupiedBits);
 
             // Register when the packet is actually dispatched
+// DIFF: SPPIFO: packetFromQueue.getSizeBit() or packet?            
             Simulator.registerEvent(new PacketDispatchedEvent(
                     packetFromQueue.getSizeBit() / link.getBandwidthBitPerNs(),
                     packetFromQueue,
                     this
             ));
+
+            // Simulator.registerEvent(new PacketDispatchedEvent(
+            //         (long)((double) packet.getSizeBit() / link.getBandwidthBitPerNs()),
+            //         packetFromQueue,
+            //         this
+            // ));
+
             // It is sending again
             isSending = true;
 
@@ -402,15 +616,15 @@ public abstract class OutputPort {
         assert(bufferOccupiedBits >= 0);
     }
 
-    protected void decreaseA(int priority) {
-        A[priority] = A[priority] - 1;
+    protected void decreaseA(long priority) {
+        A[(int)priority] = A[(int)priority] - 1;
     }
 
-    protected void increaseA(int priority) {
-        A[priority] = A[priority] + 1;
+    protected void increaseA(long priority) {
+        A[(int)priority] = A[(int)priority] + 1;
     }
 
-    protected int getAIFOQueueRound() {
+    protected long getAIFOQueueRound() {
         return ((WFQAIFOOutputQueue<Packet>)this.queue).getRound();
     }
 }

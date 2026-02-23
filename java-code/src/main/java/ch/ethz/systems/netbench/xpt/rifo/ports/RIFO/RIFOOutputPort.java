@@ -19,29 +19,29 @@ import ch.ethz.systems.netbench.xpt.tcpbase.FullExtTcpPacket;
 
 public class RIFOOutputPort extends OutputPort {
     private final long maxQueueSize;
-    //private int windowSize;
+    //private long windowSize;
 
     private Lock reentrantLock;
 
     private float k;
-    private int maxRank=Integer.MIN_VALUE , minRank=Integer.MAX_VALUE;
+    private long maxRank=Long.MIN_VALUE , minRank=Long.MAX_VALUE;
     private double rifoRank;
 
 
     private Queue qWindow;
 
-    private int count;
+    private long count;
     private double avgqlen;
     private double avgcount;
 
     private double qlen;
 
     //Control the rank range
-    private int rankRange;
+    private long rankRange;
     private boolean isServer;
 
 
-    RIFOOutputPort(NetworkDevice ownNetworkDevice, NetworkDevice targetNetworkDevice, Link link, long maxQueueSize, int rankRange, float kValue) {
+    RIFOOutputPort(NetworkDevice ownNetworkDevice, NetworkDevice targetNetworkDevice, Link link, long maxQueueSize, long rankRange, float kValue) {
         super(ownNetworkDevice, targetNetworkDevice, link, new LinkedBlockingQueue<Packet>());
         //super(ownNetworkDevice, targetNetworkDevice, link, new WFQAIFOOutputQueue<Packet>());
         // ignore this maxQueueSize

@@ -19,34 +19,36 @@ import java.util.concurrent.locks.ReentrantLock;
 
 public class WFQRIFOOutputPort extends OutputPort {
     private final long maxQueueSize;
-    private int windowSize;
+    private long windowSize;
 
     private Lock reentrantLock;
 
     private float k;
-    private int maxRank=Integer.MIN_VALUE , minRank=Integer.MAX_VALUE;
+    private long maxRank=Long.MIN_VALUE , minRank=Long.MAX_VALUE;
     private double rifoRank;
     private Queue qWindow;
 
-    private int count;
+    private long count;
     private double avgqlen;
     private double avgcount;
 
     private double qlen;
 
     //Control the rank range
-    private int rankRange;
+    private long rankRange;
     private boolean isServer;
 
     /*STFQ Attributes*/
-    private final Map last_finishTime;
-    //private int round;
+    private final Map<Long, Long> last_finishTime;
+    //private long round;
 
-    WFQRIFOOutputPort(NetworkDevice ownNetworkDevice, NetworkDevice targetNetworkDevice, Link link, long maxQueueSize, int rankRange, float kValue) {
+    WFQRIFOOutputPort(NetworkDevice ownNetworkDevice, NetworkDevice targetNetworkDevice, Link link, long maxQueueSize, long rankRange, float kValue) {
         super(ownNetworkDevice, targetNetworkDevice, link, new WFQAIFOOutputQueue<Packet>());
         // ignore this maxQueueSize
         this.isServer = ownNetworkDevice.isServer();
         this.maxQueueSize = maxQueueSize;
+        
+        // This is not used at all
         this.windowSize = windowSize;
         this.reentrantLock = new ReentrantLock();
         // ** k is set as 0.1 here, can be changed e.g., among [0.1, 0.5]
@@ -71,22 +73,22 @@ public class WFQRIFOOutputPort extends OutputPort {
         //this.qlen = 100;
 
         /*STFQ Attributes*/
-        this.last_finishTime = new HashMap();
+        this.last_finishTime = new HashMap<Long, Long>();
         //this.round = 0;
     }
 
 
     /*Rank computation following STFQ as proposed in the PIFO paper*/
-    public int computeRank(Packet p){
-        int startTime = this.getAIFOQueueRound();
+    public long computeRank(Packet p){
+        long startTime = this.getAIFOQueueRound();
         if(last_finishTime.containsKey(p.getFlowId())){
-            if((int) last_finishTime.get(p.getFlowId()) > this.getAIFOQueueRound()){
-                startTime = (int)last_finishTime.get(p.getFlowId());
+            if((long) last_finishTime.get(p.getFlowId()) > this.getAIFOQueueRound()){
+                startTime = last_finishTime.get(p.getFlowId());
             }
         }
 
-        int flowWeight = 8;
-        int finishingTime_update = startTime + ((int)p.getSizeBit()/flowWeight);
+        long flowWeight = 8;
+        long finishingTime_update = startTime + (long)((double)p.getSizeBit()/flowWeight);
         last_finishTime.put(p.getFlowId(), finishingTime_update);
         return startTime;
     }
@@ -103,7 +105,7 @@ public class WFQRIFOOutputPort extends OutputPort {
 
         /*Rank computation*/
         //TODO: if drop due to the quantile, then write back to the original
-        int rankComputed = this.computeRank(packet);
+        long rankComputed = this.computeRank(packet);
 
         // Convert to IP packet
         PriorityHeader header = (PriorityHeader) packet;
@@ -129,7 +131,7 @@ public class WFQRIFOOutputPort extends OutputPort {
 //            }
 
 
-            Integer rank = (int) header.getPriority();
+            Long rank = header.getPriority();
 
             // ** (total) length of the queue
 
@@ -153,8 +155,8 @@ public class WFQRIFOOutputPort extends OutputPort {
             this.count = this.count + 1;
             if (this.count == this.rankRange) {
                 this.count = 0;
-                maxRank=Integer.MIN_VALUE;
-                minRank=Integer.MAX_VALUE;
+                maxRank=Long.MIN_VALUE;
+                minRank=Long.MAX_VALUE;
             }
             if ((buffQueue.size() <= k*this.qlen)  || (rifoRank<=(qRank) )) {
                 IpHeader ipHeader = (IpHeader) packet;
@@ -189,10 +191,10 @@ public class WFQRIFOOutputPort extends OutputPort {
 
                         // We compute the perceived rank
                         Object[] contentPIFO = super.getQueue().toArray();
-                        int inversion_count = 0;
+                        long inversion_count = 0;
                         if (contentPIFO.length > 0) {
                             for (int j = 0; j < contentPIFO.length; j++) {
-                                int r = (int) ((FullExtTcpPacket) contentPIFO[j]).getPriority();
+                                long r = ((FullExtTcpPacket) contentPIFO[j]).getPriority();
                                 if (r > p.getPriority()) {
                                     inversion_count ++;
                                 }
@@ -205,9 +207,9 @@ public class WFQRIFOOutputPort extends OutputPort {
 
                     // Mark congestion flag if size of the queue is too big
                     //TODO: what to set here?
-                    if (getBufferOccupiedBits() >= 8L*48000) {
-                        ipHeader.markCongestionEncountered();
-                    }
+                    // if (getBufferOccupiedBits() >= 8L*48000) {
+                    //     ipHeader.markCongestionEncountered();
+                    // }
 
                     guaranteedEnqueue(packet);
 
@@ -215,7 +217,7 @@ public class WFQRIFOOutputPort extends OutputPort {
                 }
 
                 else {
-                    last_finishTime.put(packet.getFlowId(), (int)last_finishTime.get(packet.getFlowId()) - ((int)packet.getSizeBit()/8));
+                    last_finishTime.put(packet.getFlowId(), last_finishTime.get(packet.getFlowId()) - (long)((double)packet.getSizeBit()/8));
                     SimulationLogger.increaseStatisticCounter("PACKETS_DROPPED");
                     if (ipHeader.getSourceId() == this.getOwnId()) {
                         SimulationLogger.increaseStatisticCounter("PACKETS_DROPPED_AT_SOURCE");
@@ -223,7 +225,7 @@ public class WFQRIFOOutputPort extends OutputPort {
                 }
             }
             else {
-                last_finishTime.put(packet.getFlowId(), (int)last_finishTime.get(packet.getFlowId()) - ((int)packet.getSizeBit()/8));
+                last_finishTime.put(packet.getFlowId(), last_finishTime.get(packet.getFlowId()) - (long)((double)packet.getSizeBit()/8));
                 SimulationLogger.increaseStatisticCounter("PACKETS_DROPPED");
                 IpHeader ipHeader = (IpHeader) packet;
                 if (ipHeader.getSourceId() == this.getOwnId()) {

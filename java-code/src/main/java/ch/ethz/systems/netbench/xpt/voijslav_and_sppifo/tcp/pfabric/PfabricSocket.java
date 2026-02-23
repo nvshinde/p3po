@@ -30,6 +30,7 @@ public class PfabricSocket extends NewRenoTcpSocket {
 		super(transportLayer, flowId, sourceId, destinationId, flowSizeByte);
         //RTO = 3* RTT, with an RTT of 32.12us for the leaf spine of 1-4Gbps
         this.roundTripTimeout = 96384L;
+        // this.roundTripTimeout = 12000L;
         // this.roundTripTimeout = 32384L;
         this.congestionWindow = this.slowStartThreshold;
         // this.LOSS_WINDOW_SIZE = (long) this.slowStartThreshold;
